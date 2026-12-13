@@ -1,0 +1,23 @@
+# Use with compose.yaml via modell.sh. The data mount replaces the Qwen4 volume.
+services:
+  qwen4:
+    entrypoint: ["/bin/bash", "/opt/start-local.sh"]
+    labels:
+      t4.local.filename: "${LOCAL_FILE:?Bitte bash modell.sh verwenden}"
+    environment:
+      AUTO_TUNE: "off"
+      LOCAL_FILE: "${LOCAL_FILE:?Bitte bash modell.sh verwenden}"
+      CTX_SIZE: "${LOCAL_CTX:-8192}"
+    volumes:
+      - type: bind
+        source: ./models
+        target: /opt/qwen4/data
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./start-local.sh
+        target: /opt/start-local.sh
+        read_only: true
+        bind:
+          create_host_path: false
