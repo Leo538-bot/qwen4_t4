@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+*.gguf*
+*.part
+*.tar*
+*.zip
+*.key
+*secret*
+models/
+runtime/data/*
+!runtime/data/.keep

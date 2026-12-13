@@ -1,0 +1,39 @@
+services:
+  qwen4:
+    image: ${IMAGE:-qwen4-t4:1.1.0}
+    platform: linux/amd64
+    build: .
+    pull_policy: missing
+    init: true
+    restart: "on-failure:3"
+    stop_grace_period: 60s
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    environment:
+      AUTO_TUNE: "${AUTO_TUNE:-on}"
+      MAX_CTX: "${MAX_CTX:-262144}"
+      TUNE_ID: "${TUNE_ID:-1}"
+      CTX_SIZE: "${CTX_SIZE:-131072}"
+      THREADS: "${THREADS:-8}"
+      FIT_MIB: "${FIT_MIB:-1536}"
+      OFFLINE: "${OFFLINE:-0}"
+    volumes:
+      - models:/opt/qwen4/data
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${GPU_ID:-0}"]
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "http://127.0.0.1:8080/health"]
+      start_period: 12h
+      interval: 30s
+      timeout: 8s
+      retries: 5
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  models:
+    name: qwen4-t4-models
