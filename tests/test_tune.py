@@ -27,6 +27,22 @@ class AutoTest(unittest.TestCase):
     def select(self):
         return tune.select(self.state,self.pool.copy(),12)
 
+    def test_lan(self):
+        self.enterContext(patch.object(tune, 'FIT', 1536, create=True))
+        origins = 'http://192.168.1.20:8080'
+        with patch.dict(tune.os.environ, {'T4_LAN_ORIGINS': origins, 'LLAMA_API_KEY': ''}), patch.object(sys, 'argv', ['test', 'model', 'projector']):
+            profile = next(iter(self.pool.values()))
+            with self.assertRaises(ValueError):
+                tune.command(profile, True)
+            tune.os.environ['LLAMA_API_KEY'] = 'a' * 64
+            self.assertIn(origins, tune.command(profile, True))
+            self.assertNotIn(origins, tune.command(profile, False))
+            with patch.object(tune.http.client, 'HTTPConnection') as conn:
+                response = conn.return_value.getresponse.return_value
+                response.status, response.read.return_value = 200, b'{}'
+                tune.request('/props')
+                self.assertEqual(conn.return_value.request.call_args.args[3]['Authorization'], 'Bearer ' + 'a' * 64)
+
     def test_select_and_reuse(self):
         self.assertEqual(self.select(),['256k-f16-t8-b1024-u256'])
         self.assertEqual(self.bench.call_count,10)
