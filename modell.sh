@@ -6,7 +6,12 @@ cd -- "$(dirname -- "$0")"
 die() { echo "Fehler: $*" >&2; exit 1; }
 [[ ! -L models ]] || die 'models darf kein symbolischer Link sein.'
 mkdir -p models
-dc() { docker compose -f compose.yaml "$@"; }
+# Explicit -f disables automatic override discovery.
+dc() {
+  local files=(-f compose.yaml)
+  if [[ -f compose.override.yaml ]]; then files+=(-f compose.override.yaml); fi
+  docker compose "${files[@]}" "$@"
+}
 
 check_name() {
   local name=$1

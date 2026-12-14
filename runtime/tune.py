@@ -1,5 +1,5 @@
 """Finite, local first-boot profile selection for Qwen4-35B-A3B on a single T4."""
-import hashlib
+import re
 import http.client
 import json
 import math
@@ -50,8 +50,11 @@ def variants(p, cpus):
 
 def command(p, public=False):
     ctx, kv, threads, batch, micro = p
+    origins = os.getenv('T4_LAN_ORIGINS') if public else None
+    if origins and not re.fullmatch('[0-9a-f]{64}', os.getenv('LLAMA_API_KEY', '')):
+        raise ValueError('Refusing LAN access without a valid API key')
     return ['/app/llama-server', '--host', '0.0.0.0' if public else '127.0.0.1',
-            '--port', '8080' if public else str(PORT), '--cors-origins', 'localhost',
+            '--port', '8080' if public else str(PORT), '--cors-origins', origins or 'localhost',
             '--alias', MODEL, '--model', sys.argv[1], '--mmproj', sys.argv[2],
             '--device', 'CUDA0', '--fit', 'on', '--fit-target', str(FIT),
             '--ctx-size', str(ctx), '--parallel', '1', '--threads', str(threads),
@@ -81,9 +84,12 @@ def headroom():
 def request(path, data=None, timeout=180, port=PORT):
     conn = http.client.HTTPConnection('127.0.0.1', port, timeout=timeout)
     try:
+        headers = {'Content-Type': 'application/json'}
+        if os.getenv('LLAMA_API_KEY'):
+            headers['Authorization'] = 'Bearer ' + os.environ['LLAMA_API_KEY']
         conn.request('GET' if data is None else 'POST', path,
                      None if data is None else json.dumps(data).encode(),
-                     {'Content-Type': 'application/json'})
+                     headers)
         r = conn.getresponse()
         raw = r.read()
         if r.status != 200:
@@ -284,7 +290,10 @@ def main():
     if limit not in SIZES:
         raise ValueError(f'MAX_CTX must be one of {SIZES}')
     pool = profiles(limit, threads)
-    key = [hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), os.getenv('QWEN_DEVICE'),
+    # Preserve the v1.1 profile fingerprint across transport-only changes.
+    # Bump this revision when the benchmark, model settings or scoring change.
+    tuning_revision = '57e4b9b9a1d5be54dad036adfdcc6b63200a3950a2712373e7c74cfb668c4bde'
+    key = [tuning_revision, os.getenv('QWEN_DEVICE'),
            os.getenv('TUNE_ID','1'), cpus, threads, FIT, limit]
     state = {'key': key, 'tests': {}}
     try:

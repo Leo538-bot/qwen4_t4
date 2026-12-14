@@ -5,6 +5,8 @@ Bash auf Linux. Kein Neubau beim Modellwechsel. Wenn das Image noch nicht
 geladen wurde, einmalig `docker load -i ../qwen4-t4-1.1.0.tar.gz` oder
 `docker compose build qwen4` ausführen. Qwen4 muss nicht erst gestartet werden.
 
+Für Zugriff von anderen Geräten siehe [LAN mit API-Key](README.md#zugriff-im-lan-optional-docker-compose). Die Einstellung gilt auch nach dem Modellwechsel. Die folgenden curl-Beispiele ohne Key gelten nur im lokalen Standardbetrieb.
+
 ## Menü
 
 Im Projektordner **bash modell.sh** starten. Pro Aufruf eine Aktion:
