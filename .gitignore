@@ -10,3 +10,4 @@
 models/
 runtime/data/*
 !runtime/data/.keep
+/compose.override.yaml

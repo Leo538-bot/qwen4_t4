@@ -52,6 +52,47 @@ Der Dockerfile verwendet das offizielle, per Digest fixierte
 Das Image läuft als UID/GID 10001. Der Docker-Start benötigt GPU-Passthrough;
 der Build selbst benötigt keine GPU.
 
+## Zugriff im LAN (optional, Docker Compose)
+
+Standardmäßig nur localhost. Für Web-Chat und API zusätzlich auf der **privaten
+IPv4-Adresse des Linux-Servers** lauschen (nicht die des Clients). Im Projektordner
+mit vorhandenem Image 1.1.0, ohne Neubau:
+
+```bash
+ip -br -4 addr                 # IP der LAN-Schnittstelle suchen
+bash lan.sh 192.168.1.20       # Beispiel-IP ersetzen
+bash modell.sh qwen4           # alternativ: bash modell.sh und eigenes Modell wählen
+bash lan.sh key                # nur am eigenen Terminal anzeigen
+```
+
+- Web-Chat: `http://192.168.1.20:8080/` – Schlüssel in der Weboberfläche eintragen.
+- OpenAI-Client: Basis `http://192.168.1.20:8080/v1`, API-Key wie oben,
+  Modell `qwen4-35b-a3b` oder `local`. Bei eigenem PORT die URL anpassen.
+- Test von einem zweiten Rechner mit Bash (während der Optimierung noch nicht erreichbar):
+
+```bash
+read -rsp 'API-Key: ' key; echo
+curl -fsS -H @- http://192.168.1.20:8080/v1/models <<< "Authorization: Bearer $key"
+unset key
+```
+
+Auch lokal ist jetzt der Schlüssel erforderlich. Die statische UI und `/health`
+sind ohne Schlüssel abrufbar. Nur im vertrauenswürdigen Netz einsetzen: **HTTP
+ist unverschlüsselt**. Keine Portweiterleitung; Zugriff auf vertraute Clients
+beschränken (Docker-Firewall beachten). Die IP-Bindung ist keine Quellnetzfilterung.
+Für fremde Netze stattdessen SSH-Tunnel oder VPN verwenden.
+
+`bash lan.sh off` entfernt die Freigabe aus der Konfiguration. **Nach jeder
+Änderung das gewünschte Modell erneut starten**, z. B. `bash modell.sh qwen4`.
+Ein bloßes `docker compose restart` übernimmt keine Portänderungen.
+Beim Wechsel können laufende Anfragen und Messungen abbrechen.
+
+Das Skript erzeugt `compose.override.yaml` und einmalig `.env.lan` (Modus 600).
+Beide sind von Git ausgeschlossen. Der Schlüssel bleibt nach dem Abschalten
+gespeichert. Nicht weitergeben: Auch `docker compose config` und `docker inspect`
+können ihn anzeigen. Für die LAN-Funktion die Startskripte oder Compose ohne
+explizites `-f` verwenden. Der direkte `docker run` oben bleibt lokal.
+
 ## Benutzen
 
 Beim Erststart können Download, CUDA-JIT und Profilvergleich zusammen mehrere Stunden dauern.
